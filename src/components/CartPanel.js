@@ -146,7 +146,17 @@
           </div>
           <div class="flex justify-between items-center mb-4 text-base font-bold">
             <span class="text-gray-300">Total</span>
-            <span class="text-2xl font-extrabold text-emerald-400 tracking-tight">Rp. {{ cartTotal.toFixed(2) }}</span>
+            <button
+              type="button"
+              class="group flex items-center gap-2 rounded-lg px-2 py-1 -my-1 hover:bg-emerald-500/10 focus:outline-none focus:ring-2 focus:ring-emerald-400/60 transition"
+              title="Copy total to clipboard"
+              @click="copyTotal"
+            >
+              <svg class="w-4 h-4 text-emerald-300/70 group-hover:text-emerald-200 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span class="text-2xl font-extrabold text-emerald-400 tracking-tight">Rp. {{ cartTotal.toFixed(2) }}</span>
+            </button>
           </div>
           <div class="flex justify-between items-center mb-3">
             <label for="uangPembeli" class="text-gray-300 text-sm font-medium">Uang Pembeli</label>
@@ -244,6 +254,28 @@
           var input = document.querySelector('input[placeholder="Search by barcode or name..."]');
           if (input) { input.focus(); input.select(); }
         });
+      },
+      copyTotal() {
+        var text = this.cartTotal.toFixed(2).replace(/\.00$/, "");
+        var copied = function () { store.showToast("📋 Total copied: " + text); };
+        var fallback = function () {
+          var field = document.createElement("textarea");
+          field.value = text;
+          field.setAttribute("readonly", "");
+          field.style.position = "fixed";
+          field.style.opacity = "0";
+          document.body.appendChild(field);
+          field.select();
+          var ok = false;
+          try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+          document.body.removeChild(field);
+          if (ok) copied(); else store.showToast("❌ Failed to copy to clipboard");
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(copied).catch(fallback);
+        } else {
+          fallback();
+        }
       },
       itemSubtotal(item) {
         return Pricing.compute(item.singlePrice, item.tiers, item.qty).total;

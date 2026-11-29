@@ -8,7 +8,8 @@
   var ONLINE_TIMEOUT = 10000;
   var PAGE_SIZE = 100;
   var AUTOSAVE_INTERVAL = 10000;
-  var AUTOSAVE_MAX_SLOTS = 100;
+  var AUTOSAVE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+  var AUTOSAVE_PRUNE_INTERVAL = 60 * 60 * 1000;
 
   var S = {
     // ---- data ----
@@ -46,6 +47,7 @@
     // ---- autosave bookkeeping ----
     lastAutosaveId: null,
     lastAutosaveFingerprint: "",
+    lastAutosavePruneAt: 0,
 
     // ================= ESCAPE / FORMAT =================
     snapshot: function (items) {
@@ -608,36 +610,42 @@
     },
 
     // ================= AUTOSAVE =================
+    async pruneExpiredAutosaves(now) {
+      if (S.lastAutosavePruneAt && now - S.lastAutosavePruneAt < AUTOSAVE_PRUNE_INTERVAL) return;
+      var cutoff = now - AUTOSAVE_RETENTION_MS;
+      var all = await DB.getAll();
+      var expired = all.filter(function (e) {
+        return e.id && e.id.indexOf("autosave_") === 0 && (e.updatedAt || 0) < cutoff;
+      });
+      for (var i = 0; i < expired.length; i++) {
+        await DB.delete(expired[i].id);
+      }
+      S.lastAutosavePruneAt = now;
+    },
+
     async autosaveCart() {
-      if (!S.cart || S.cart.length === 0) return;
       var now = Date.now();
+      await S.pruneExpiredAutosaves(now);
+      if (!S.cart || S.cart.length === 0) return;
       var customerName = (S.customer || "").trim();
       var items = S.snapshot(S.cart);
       var fingerprint = JSON.stringify(items.map(function (i) { return [i.type, i.barcode, i.qty, i.singlePrice]; }));
-
-      if (S.lastAutosaveId && S.lastAutosaveFingerprint === fingerprint) {
-        return;
-      }
-
-      var id = "autosave_" + now;
-      await DB.put({
-        id: id,
+      var record = {
         customer: customerName,
         date: S.formatTimestamp(now),
         items: items,
         autosave: true,
         updatedAt: now
-      });
-      S.lastAutosaveId = id;
-      S.lastAutosaveFingerprint = fingerprint;
+      };
 
-      var all = await DB.getAll();
-      var auto = all.filter(function (e) { return e.id && e.id.indexOf("autosave_") === 0; })
-        .sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
-      var excess = auto.slice(AUTOSAVE_MAX_SLOTS);
-      for (var i = 0; i < excess.length; i++) {
-        await DB.delete(excess[i].id);
+      if (S.lastAutosaveId && S.lastAutosaveFingerprint === fingerprint) {
+        record.id = S.lastAutosaveId;
+      } else {
+        record.id = "autosave_" + now;
+        S.lastAutosaveId = record.id;
+        S.lastAutosaveFingerprint = fingerprint;
       }
+      await DB.put(record);
     },
 
     persistCurrentCart() {
