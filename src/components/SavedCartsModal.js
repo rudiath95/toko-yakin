@@ -18,10 +18,34 @@
             <button class="flex-1 py-2.5 text-sm font-semibold transition border-b-2" :class="tabClass('saved')" @click="store.savedCartsTab = 'saved'">Saved</button>
             <button class="flex-1 py-2.5 text-sm font-semibold transition border-b-2" :class="tabClass('autosaved')" @click="store.savedCartsTab = 'autosaved'">Autosaved</button>
           </div>
+          <div v-if="store.savedCartsTab === 'saved'" class="shrink-0 px-4 py-3 border-b border-gray-700/60 bg-gray-800/60">
+            <div class="flex items-center gap-2">
+              <input id="saved-customer-search" type="text" v-model="filterCustomer" class="flex-1 bg-gray-700/80 text-white px-3 py-1.5 rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-500" placeholder="Search customer...">
+              <button type="button" class="text-xs" :class="hasSavedFilter ? 'text-gray-300 hover:text-white' : 'opacity-40'" :disabled="!hasSavedFilter" @click="clearSavedFilter">Reset</button>
+            </div>
+            <div v-if="hasSavedFilter" class="mt-2 text-[11px] text-gray-400">{{ filteredSavedCarts.length }} of {{ store.savedCarts.length }} entries</div>
+          </div>
+          <div v-if="store.savedCartsTab === 'autosaved'" class="shrink-0 px-4 py-3 border-b border-gray-700/60 bg-gray-800/60 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="autosave-date" class="text-xs text-gray-400">Date</label>
+              <input id="autosave-date" type="date" v-model="filterDate" class="bg-gray-700/80 text-white px-2 py-1.5 rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 [color-scheme:dark]">
+              <button type="button" class="ml-auto text-xs" :class="hasFilter ? 'text-gray-300 hover:text-white' : 'opacity-40'" :disabled="!hasFilter" @click="clearFilters">Reset</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="autosave-time-from" class="text-xs text-gray-400">Time</label>
+              <input id="autosave-time-from" type="time" v-model="filterTimeFrom" class="w-32 bg-gray-700/80 text-white px-2 py-1.5 rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 [color-scheme:dark]">
+              <span class="text-gray-500">–</span>
+              <input id="autosave-time-to" type="time" v-model="filterTimeTo" class="w-32 bg-gray-700/80 text-white px-2 py-1.5 rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 [color-scheme:dark]">
+              <span class="text-[11px] text-gray-500">optional</span>
+            </div>
+            <div v-if="hasFilter" class="text-[11px] text-gray-400">{{ filteredAutosavedCarts.length }} of {{ store.autosavedCarts.length }} entries</div>
+          </div>
           <div class="divide-y divide-gray-700/60 overflow-y-auto">
             <template v-if="store.savedCartsTab === 'saved'">
-              <div v-if="store.savedCarts.length === 0" class="text-center py-8 text-gray-500 text-sm">No saved carts yet</div>
-              <div v-else v-for="e in store.savedCarts" :key="e.id" class="flex items-center justify-between px-4 py-3 hover:bg-gray-700/40 transition">
+              <div v-if="filteredSavedCarts.length === 0" class="text-center py-8 text-gray-500 text-sm">
+                {{ hasSavedFilter ? "No saved carts match the search" : "No saved carts yet" }}
+              </div>
+              <div v-else v-for="e in filteredSavedCarts" :key="e.id" class="flex items-center justify-between px-4 py-3 hover:bg-gray-700/40 transition">
                 <div class="min-w-0 flex-1">
                   <div class="font-semibold text-gray-200 truncate">{{ e.customer || "Unknown" }}</div>
                   <div class="text-xs text-gray-400">{{ e.date || "" }} · {{ (e.items || []).length }} item(s)</div>
@@ -33,8 +57,10 @@
               </div>
             </template>
             <template v-else>
-              <div v-if="store.autosavedCarts.length === 0" class="text-center py-8 text-gray-500 text-sm">No autosaved carts yet</div>
-              <div v-else v-for="e in store.autosavedCarts" :key="e.id" class="flex items-center justify-between px-4 py-3 hover:bg-gray-700/40 transition">
+              <div v-if="filteredAutosavedCarts.length === 0" class="text-center py-8 text-gray-500 text-sm">
+                {{ hasFilter ? "No autosaved carts match the filter" : "No autosaved carts yet" }}
+              </div>
+              <div v-else v-for="e in filteredAutosavedCarts" :key="e.id" class="flex items-center justify-between px-4 py-3 hover:bg-gray-700/40 transition">
                 <div class="min-w-0 flex-1">
                   <div class="font-semibold text-gray-200 truncate flex items-center gap-2">
                     <span class="text-[10px] bg-blue-800/60 text-blue-200 px-1.5 py-0.5 rounded uppercase">Auto</span>
@@ -52,7 +78,73 @@
         </div>
       </div>
     `,
+    data() {
+      return { filterCustomer: "", filterDate: "", filterTimeFrom: "", filterTimeTo: "" };
+    },
+
+    computed: {
+      hasSavedFilter() {
+        return !!this.filterCustomer.trim();
+      },
+      filteredSavedCarts() {
+        var term = this.filterCustomer.trim().toLowerCase();
+        if (!term) return store.savedCarts;
+        return store.savedCarts.filter(function (e) {
+          return String(e.customer || "").toLowerCase().indexOf(term) !== -1;
+        });
+      },
+      hasFilter() {
+        return !!(this.filterDate || this.filterTimeFrom || this.filterTimeTo);
+      },
+      filteredAutosavedCarts() {
+        var date = this.filterDate;
+        var from = this.timeToMinutes(this.filterTimeFrom);
+        var to = this.timeToMinutes(this.filterTimeTo);
+        if (!date && from === null && to === null) return store.autosavedCarts;
+
+        return store.autosavedCarts.filter(function (e) {
+          var ts = e.updatedAt || 0;
+          if (!ts) return false;
+          var d = new Date(ts);
+          if (date) {
+            var localDate = [
+              d.getFullYear(),
+              String(d.getMonth() + 1).padStart(2, "0"),
+              String(d.getDate()).padStart(2, "0")
+            ].join("-");
+            if (localDate !== date) return false;
+          }
+          if (from !== null || to !== null) {
+            var mins = d.getHours() * 60 + d.getMinutes();
+            if (from !== null && to !== null && from > to) {
+              if (mins < from && mins > to) return false;
+            } else {
+              if (from !== null && mins < from) return false;
+              if (to !== null && mins > to) return false;
+            }
+          }
+          return true;
+        });
+      }
+    },
+
     methods: {
+      timeToMinutes(value) {
+        if (!value) return null;
+        var parts = value.split(":");
+        var h = parseInt(parts[0], 10);
+        var m = parseInt(parts[1], 10);
+        if (isNaN(h) || isNaN(m)) return null;
+        return h * 60 + m;
+      },
+      clearFilters() {
+        this.filterDate = "";
+        this.filterTimeFrom = "";
+        this.filterTimeTo = "";
+      },
+      clearSavedFilter() {
+        this.filterCustomer = "";
+      },
       tabClass(tab) {
         return store.savedCartsTab === tab
           ? "border-blue-400 text-blue-300"
