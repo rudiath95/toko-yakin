@@ -137,6 +137,7 @@
           if (min2 > 0 && total2 > 0) tiers.push({ min: min2, totalPrice: total2 });
           if (min3 > 0 && total3 > 0) tiers.push({ min: min3, totalPrice: total3 });
 
+          var profit = parseFloat(row[13]) || 0;
           S.allProducts[sheetName][barcode] = {
             barcode: barcode,
             name: name,
@@ -144,7 +145,8 @@
             singlePrice: singlePrice,
             tiers: tiers,
             type: (row[10] || "").toString().trim(),
-            imageUrl: (row[12] || "").toString().trim()
+            imageUrl: (row[12] || "").toString().trim(),
+            profit: profit
           };
           productCount++;
         }
@@ -211,7 +213,8 @@
           singlePrice: price,
           tiers: tiers,
           type: (primary && primary.type) || "",
-          imageUrl: (primary && primary.imageUrl) || ""
+          imageUrl: (primary && primary.imageUrl) || "",
+          profit: (primary && primary.profit) || 0
         };
       });
       S.qtyInputs = {};
@@ -434,7 +437,8 @@
           singlePrice: productData.singlePrice,
           tiers: tiersCopy,
           qty: qty,
-          type: productData.type || ""
+          type: productData.type || "",
+          profit: parseFloat(productData.profit) || 0
         });
       }
       S.markLastAdded(productData.barcode);

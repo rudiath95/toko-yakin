@@ -70,10 +70,10 @@
           </h2>
         </div>
 
-        <div class="flex-1 overflow-y-auto px-0 md:px-4 py-3 cart-scroll" ref="cartScroll">
-          <div class="overflow-x-auto">
+        <div class="flex-1 overflow-auto px-0 md:px-4 py-3 cart-scroll" ref="cartScroll">
+          <div class="min-w-full">
             <table class="w-full text-sm border-collapse">
-              <thead class="bg-gray-700/60 sticky top-0 z-10 backdrop-blur-sm" ref="cartHead">
+              <thead class="bg-gray-700/90 sticky top-0 z-20 backdrop-blur-sm shadow-sm" ref="cartHead">
                 <tr class="text-left text-gray-200 font-semibold text-xs uppercase tracking-wider">
                   <th class="px-2 py-2.5 text-center w-6">#</th>
                   <th class="px-2 py-2.5 hidden md:table-cell">Barcode</th>
@@ -81,7 +81,12 @@
                   <th class="px-2 py-2.5 text-center">Qty</th>
                   <th class="px-2 py-2.5 hidden md:table-cell">Unit</th>
                   <th class="px-2 py-2.5">Subtotal</th>
-                  <th class="px-2 py-2.5 text-center">Info</th>
+                  <th class="px-2 py-2.5 text-center">
+                    <button type="button" class="inline-flex items-center gap-1 hover:text-emerald-300 transition-colors" :title="showProfit ? 'Show info' : 'Show profit'" @click="showProfit = !showProfit">
+                      <span>{{ showProfit ? 'Profit' : 'Info' }}</span>
+                      <svg class="w-3 h-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h8m0 0l-3-3m3 3l-3 3M16 17H8m0 0l3 3m-3-3l3-3"/></svg>
+                    </button>
+                  </th>
                   <th class="px-2 py-2.5 text-center">Act</th>
                 </tr>
               </thead>
@@ -121,7 +126,8 @@
                   <td class="px-2 py-2.5 text-xs text-emerald-300 font-mono hidden md:table-cell">Rp. {{ item.singlePrice.toFixed(2) }}</td>
                   <td class="px-2 py-2.5 font-mono text-emerald-400 font-semibold">Rp. {{ itemSubtotal(item).toFixed(2) }}</td>
                   <td class="px-2 py-2.5 text-center">
-                    <button class="details-btn bg-gray-700/80 hover:bg-gray-600 text-white rounded-md px-2 py-1 text-xs transition-colors shadow-sm" @click="showDetails(item)">📋 Details</button>
+                    <button v-if="!showProfit" class="details-btn bg-gray-700/80 hover:bg-gray-600 text-white rounded-md px-2 py-1 text-xs transition-colors shadow-sm" @click="showDetails(item)">📋 Details</button>
+                    <span v-else class="font-mono text-emerald-300 font-semibold">Rp. {{ itemProfit(item).toFixed(2) }}</span>
                   </td>
                   <td class="px-2 py-2.5 text-center">
                     <button class="remove-cart-btn bg-red-800/70 hover:bg-red-700 text-white rounded-md w-7 h-7 flex items-center justify-center text-sm font-bold transition shadow-sm" title="Remove item from cart" @click="store.cartRemove(item.barcode)">✖</button>
@@ -144,7 +150,7 @@
               placeholder="e.g. John"
             >
           </div>
-          <div class="flex justify-between items-center mb-4 text-base font-bold">
+          <div class="flex justify-between items-center text-base font-bold" :class="showProfit ? 'mb-2' : 'mb-4'">
             <span class="text-gray-300">Total</span>
             <button
               type="button"
@@ -157,6 +163,10 @@
               </svg>
               <span class="text-2xl font-extrabold text-emerald-400 tracking-tight">Rp. {{ cartTotal.toFixed(2) }}</span>
             </button>
+          </div>
+          <div v-if="showProfit" class="flex justify-between items-center mb-4 text-base font-bold">
+            <span class="text-gray-300">Profit</span>
+            <span class="text-xl font-extrabold text-emerald-300 tracking-tight">Rp. {{ cartProfit.toFixed(2) }}</span>
           </div>
           <div class="flex justify-between items-center mb-3">
             <label for="uangPembeli" class="text-gray-300 text-sm font-medium">Uang Pembeli</label>
@@ -184,7 +194,7 @@
     `,
 
     data() {
-      return { dragFrom: null, dragOver: null, highlightBarcode: "" };
+      return { dragFrom: null, dragOver: null, highlightBarcode: "", showProfit: false };
     },
 
     computed: {
@@ -195,6 +205,13 @@
         var t = 0;
         store.cart.forEach(function (item) {
           t += Pricing.compute(item.singlePrice, item.tiers, item.qty).total;
+        });
+        return t;
+      },
+      cartProfit() {
+        var t = 0;
+        store.cart.forEach(function (item) {
+          t += (parseFloat(item.profit) || 0) * (parseInt(item.qty, 10) || 0);
         });
         return t;
       },
@@ -279,6 +296,9 @@
       },
       itemSubtotal(item) {
         return Pricing.compute(item.singlePrice, item.tiers, item.qty).total;
+      },
+      itemProfit(item) {
+        return (parseFloat(item.profit) || 0) * (parseInt(item.qty, 10) || 0);
       },
       showDetails(item) {
         var res = Pricing.compute(item.singlePrice, item.tiers, item.qty);
