@@ -21,7 +21,7 @@
     allProducts: {},           // sheetName -> { barcode -> product }
     viewMode: "combined",      // "combined" | "biasa" | "grosir"
     searchTerm: "",
-    showBulkColumns: false,
+    showDetailColumns: false,
     layoutMode: "list",        // "list" | "thumbnail"
     cartWidth: 40,             // desktop cart width in % (25..60)
     cartOpen: false,

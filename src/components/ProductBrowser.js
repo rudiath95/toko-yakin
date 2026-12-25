@@ -39,7 +39,7 @@
           </div>
 
           <div class="bg-gray-800/40 rounded-xl border border-gray-700/60 shadow-xl overflow-hidden">
-            <!-- search bar + bulk columns toggle control -->
+            <!-- search bar + detail toggle control -->
             <div class="p-4 border-b border-gray-700/50 bg-gray-800/30 flex flex-wrap items-center justify-between gap-3">
               <div class="relative flex-1 min-w-[200px]">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -59,9 +59,9 @@
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-xs text-white bg-gray-800/60 px-2.5 py-1 rounded-full">{{ searchCountLabel }}</span>
-                <button v-if="store.layoutMode === 'list'" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-700 hover:bg-gray-600 transition flex items-center gap-1 shadow-sm" @click="toggleBulkColumns">
+                <button v-if="store.layoutMode === 'list'" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-700 hover:bg-gray-600 transition flex items-center gap-1 shadow-sm" @click="toggleDetailColumns">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-                  <span>{{ store.showBulkColumns ? 'Hide Bulk Columns' : 'Show Bulk Columns' }}</span>
+                  <span>{{ store.showDetailColumns ? 'Hide Detail' : 'Show Detail' }}</span>
                 </button>
                 <button class="px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-700 hover:bg-gray-600 transition flex items-center gap-1 shadow-sm" :title="store.layoutMode === 'thumbnail' ? 'Switch to list view' : 'Switch to thumbnail view'" @click="toggleLayout">
                   <svg v-if="store.layoutMode === 'list'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 10h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 17h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4z" /></svg>
@@ -78,14 +78,14 @@
                   <tr class="text-left text-gray-300 font-semibold">
                     <th class="px-4 py-3 hidden md:table-cell">Barcode</th>
                     <th class="px-4 py-3">Name</th>
-                    <th class="px-4 py-3 hidden md:table-cell">Category</th>
+                    <th class="px-4 py-3 hidden md:table-cell" :style="detailCellStyle()">Category</th>
                     <th class="px-4 py-3">Price</th>
-                    <th class="px-4 py-3 hidden md:table-cell" :style="bulkCellStyle()">Min (B1)</th>
-                    <th class="px-4 py-3 hidden md:table-cell" :style="bulkCellStyle()">Bulk 1 (total)</th>
-                    <th class="px-4 py-3 hidden md:table-cell" :style="bulkCellStyle()">Min (B2)</th>
-                    <th class="px-4 py-3 hidden md:table-cell" :style="bulkCellStyle()">Bulk 2 (total)</th>
-                    <th class="px-4 py-3 hidden md:table-cell" :style="bulkCellStyle()">Min (B3)</th>
-                    <th class="px-4 py-3 hidden md:table-cell" :style="bulkCellStyle()">Bulk 3 (total)</th>
+                    <th class="px-4 py-3 hidden md:table-cell" :style="detailCellStyle()">Min (B1)</th>
+                    <th class="px-4 py-3 hidden md:table-cell" :style="detailCellStyle()">Bulk 1 (total)</th>
+                    <th class="px-4 py-3 hidden md:table-cell" :style="detailCellStyle()">Min (B2)</th>
+                    <th class="px-4 py-3 hidden md:table-cell" :style="detailCellStyle()">Bulk 2 (total)</th>
+                    <th class="px-4 py-3 hidden md:table-cell" :style="detailCellStyle()">Min (B3)</th>
+                    <th class="px-4 py-3 hidden md:table-cell" :style="detailCellStyle()">Bulk 3 (total)</th>
                     <th class="px-4 py-3 hidden md:table-cell">Qty</th>
                     <th class="px-4 py-3">Action</th>
                   </tr>
@@ -94,14 +94,14 @@
                   <tr v-for="barcode in visible" :key="barcode" :class="rowClasses(barcode, p(barcode))">
                     <td class="px-4 py-2.5 font-mono text-xs hidden md:table-cell">{{ p(barcode).barcode }}</td>
                     <td class="px-4 py-2.5 font-medium">{{ p(barcode).name }}</td>
-                    <td class="px-4 py-2.5 text-gray-300 hidden md:table-cell">{{ p(barcode).category }}</td>
+                    <td class="px-4 py-2.5 text-gray-300 hidden md:table-cell" :style="detailCellStyle()">{{ p(barcode).category }}</td>
                     <td class="px-4 py-2.5 font-mono text-emerald-300">{{ p(barcode).singlePrice > 0 ? 'Rp. ' + p(barcode).singlePrice.toFixed(2) : '-' }}</td>
-                    <td class="px-4 py-2.5 hidden md:table-cell" :style="bulkCellStyle()">{{ tierOf(p(barcode),0).min || '-' }}</td>
-                    <td class="px-4 py-2.5 font-mono text-blue-300 text-xs hidden md:table-cell" :style="bulkCellStyle()">{{ formatBulk(tierOf(p(barcode),0)) }}</td>
-                    <td class="px-4 py-2.5 hidden md:table-cell" :style="bulkCellStyle()">{{ tierOf(p(barcode),1).min || '-' }}</td>
-                    <td class="px-4 py-2.5 font-mono text-blue-300 text-xs hidden md:table-cell" :style="bulkCellStyle()">{{ formatBulk(tierOf(p(barcode),1)) }}</td>
-                    <td class="px-4 py-2.5 hidden md:table-cell" :style="bulkCellStyle()">{{ tierOf(p(barcode),2).min || '-' }}</td>
-                    <td class="px-4 py-2.5 font-mono text-blue-300 text-xs hidden md:table-cell" :style="bulkCellStyle()">{{ formatBulk(tierOf(p(barcode),2)) }}</td>
+                    <td class="px-4 py-2.5 hidden md:table-cell" :style="detailCellStyle()">{{ tierOf(p(barcode),0).min || '-' }}</td>
+                    <td class="px-4 py-2.5 font-mono text-blue-300 text-xs hidden md:table-cell" :style="detailCellStyle()">{{ formatBulk(tierOf(p(barcode),0)) }}</td>
+                    <td class="px-4 py-2.5 hidden md:table-cell" :style="detailCellStyle()">{{ tierOf(p(barcode),1).min || '-' }}</td>
+                    <td class="px-4 py-2.5 font-mono text-blue-300 text-xs hidden md:table-cell" :style="detailCellStyle()">{{ formatBulk(tierOf(p(barcode),1)) }}</td>
+                    <td class="px-4 py-2.5 hidden md:table-cell" :style="detailCellStyle()">{{ tierOf(p(barcode),2).min || '-' }}</td>
+                    <td class="px-4 py-2.5 font-mono text-blue-300 text-xs hidden md:table-cell" :style="detailCellStyle()">{{ formatBulk(tierOf(p(barcode),2)) }}</td>
                     <td class="px-4 py-2.5 hidden md:table-cell">
                       <input type="number" min="1"
                              class="qty-input w-20 px-2 py-1.5 bg-gray-800 border border-gray-600 rounded-md text-white focus:ring-1 focus:ring-blue-500 outline-none"
@@ -214,8 +214,8 @@
         return this.filtered.length === 0;
       },
       visibleCols() {
-        if (store.isMobile) return store.showBulkColumns ? 3 + 6 : 3;
-        return store.showBulkColumns ? 12 : 12 - 6;
+        if (store.isMobile) return 3;
+        return store.showDetailColumns ? 12 : 5;
       },
       searchCountLabel() {
         if (!store.searchTerm) return "All (" + Object.keys(store.products).length + ")";
@@ -286,8 +286,8 @@
         store.addFirstVisibleProduct(this.filtered[0]);
         this.$nextTick(() => { var si = this.$refs.searchInput; if (si) { si.focus(); si.select(); } });
       },
-      toggleBulkColumns() {
-        store.showBulkColumns = !store.showBulkColumns;
+      toggleDetailColumns() {
+        store.showDetailColumns = !store.showDetailColumns;
       },
       toggleLayout() {
         store.layoutMode = store.layoutMode === "list" ? "thumbnail" : "list";
@@ -317,8 +317,8 @@
         if (!tier || !tier.min || !tier.totalPrice || isNaN(tier.min) || isNaN(tier.totalPrice) || tier.totalPrice <= 0) return "-";
         return "Rp. " + tier.totalPrice.toFixed(2);
       },
-      bulkCellStyle() {
-        return store.showBulkColumns && !store.isMobile ? { display: "table-cell" } : { display: "none" };
+      detailCellStyle() {
+        return store.showDetailColumns && !store.isMobile ? { display: "table-cell" } : { display: "none" };
       },
       qtyInputValue(barcode) {
         return store.qtyInputs[barcode] || 1;

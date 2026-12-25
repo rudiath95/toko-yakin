@@ -1,4 +1,4 @@
-const CACHE = 'toko-yakin-v6';
+const CACHE = 'toko-yakin-v7';
 const ASSETS = [
   './',
   'index.html',
